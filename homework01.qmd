@@ -1,0 +1,159 @@
+---
+title: "Homework01"
+format: 
+  html:
+    embed-resources: true
+editor: visual
+---
+
+```{r}
+#| echo: false
+#| include: false
+#| execute: false
+library(ggplot2)
+library(dplyr)
+library(purrr)
+set.seed(1)
+nyc_marathon <- readRDS("~/Desktop/Duke Phd/Fall 2025/statistics/nyc_marathon.RDS")
+```
+
+## Probability Review
+#### marginal probabiltiy 
+being Kenyan
+```{r}
+(4+9)/(3+4+3+38000+9+18000)
+```
+marginal probability of being American
+```{r}
+(3+38000)/(3+4+3+38000+9+18000)
+```
+#### joint probability 
+being Kenyan and ending up in the top 10 P(Kenya, Top10)
+```{r}
+4/(3+4+3+38000+9+18000)
+```
+being Kenyan and ending up outside the top 10 P(Kenya, ~Top10)
+```{r}
+9/(3+4+3+38000+9+18000)
+```
+#### conditional probability
+being in the top 10 given that a runner is Kenyan P(top10 | Kenya)
+```{r}
+4/(4+9)
+```
+being Kenyan given that a runner is in the top 10 P(Kenya | top10)
+```{r}
+4/(3+4+3)
+```
+#### Compare
+I will compare the conditional probabiltiy of P(top 10 | Kenya) and P(top10 | US). Because it shows the probability of a country's athelete getting top 10.
+
+## Regression Review
+#### ggplot
+```{r}
+ggplot(nyc_marathon,
+       aes(x = time_seconds)) +
+  geom_histogram(binwidth = 5,
+                 boundary = 0,
+                 color = "black")
+```
+The shape of distribution is skewed to the left(long tail on the right side), and has two centered peak.
+
+#### random sample
+```{r}
+my_sample <- nyc_marathon |>
+  slice_sample(n=500,
+               replace = FALSE)
+```
+
+```{r}
+ggplot(my_sample, aes(x = age, y = time_seconds)) +
+  geom_point(alpha = 0.6) +
+  geom_smooth(method = "lm", se = FALSE, color = "blue") +
+  labs(
+    title = "Finishing Time vs Age (Random Sample of 500 Runners)",
+    x = "Age",
+    y = "Finishing Time"
+  ) +
+  theme_minimal()
+```
+
+#### Linear Regression
+```{r}
+model <- lm(time_seconds ~ age, data = my_sample)
+summary(model)
+```
+The coefficient for age is 47.9, which means a year larger in age will increase the finishing time by 47.9 seconds. The intercept is 14326.48, which means for age 0, the finishing time is 14326.48 seconds.
+
+#### Predict
+5 years old
+```{r}
+47.9 * 5 + 14326.48
+```
+20 years old
+```{r}
+47.9 * 10 + 14326.48
+```
+50 years old
+```{r}
+47.9 * 50 + 14326.48
+```
+110 years old
+```{r}
+47.9 * 110 + 14326.48
+```
+
+#### Population
+
+```{r}
+popu <- lm(time_seconds ~ age, data = nyc_marathon)
+summary(popu)
+```
+
+```{r}
+ggplot() +
+  geom_smooth(data = my_sample, 
+              aes(x = age, y = time_seconds),
+              method = "lm", se = FALSE, color = "blue") +
+  geom_smooth(data = nyc_marathon,
+              aes(x = age, y = time_seconds),
+              method = "lm", se = FALSE, color = "red") +
+  labs(
+    title = "Regression of Finishing Time on Age",
+    subtitle = "Blue = sample of 500, Red = full population",
+    x = "Age",
+    y = "Finishing time"
+  ) +
+  theme_minimal()
+```
+When sample size increases, the sample prediction will be more similar to population situation.
+
+#### simulation
+```{r}
+my_sample <- nyc_marathon |>
+  slice_sample(n=500,
+               replace = FALSE)
+```
+
+```{r}
+my_samples <- tibble(
+  sample_id = 1:1000) |> 
+  mutate(agecoef = map_dbl(sample_id, ~ {
+    samp <- nyc_marathon |> slice_sample(n=500,
+               replace = FALSE)
+    model <- lm(time_seconds ~ age, data = samp)
+ coef(model)["age"]
+  }))
+```
+
+```{r}
+ggplot(my_samples, aes(x = agecoef)) +
+  geom_histogram(bins = 50, color = "white") +
+ labs(
+    title = "Sampling Distribution of Age Coefficient (n=500, 1000 samples)",
+    x = "Estimated coefficient for age",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+The estimated age coefficient is distributed normally. It's center is very close to population's coefficient.
